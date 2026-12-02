@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0B0F19"/>
+  <circle cx="960" cy="140" r="240" fill="#06B6D4" fill-opacity="0.12"/>
+  <circle cx="240" cy="520" r="220" fill="#F59E0B" fill-opacity="0.1"/>
+  <rect x="64" y="64" width="1072" height="502" rx="28" fill="#111827" fill-opacity="0.7" stroke="rgba(255,255,255,0.12)"/>
+  <text x="112" y="150" fill="#06B6D4" font-family="monospace" font-size="22" font-weight="700" letter-spacing="4">AKSHAY.DEV • PORTFOLIO</text>
+  <text x="112" y="255" fill="#F8FAFC" font-family="sans-serif" font-size="62" font-weight="800">Akshay Krishna A</text>
+  <text x="112" y="325" fill="#CBD5E1" font-family="sans-serif" font-size="30">Software Engineer • Startup Co-Founder (SETORA) • AI &amp; Cloud</text>
+  <text x="112" y="420" fill="#94A3B8" font-family="monospace" font-size="22">2025 B.Tech CSE • KSUM Funded • IEEEXtreme Kerala Co-Lead • GDSC &amp; µLearn Lead</text>
+  <rect x="112" y="468" width="290" height="48" rx="12" fill="#06B6D4"/>
+  <text x="140" y="499" fill="#0B0F19" font-family="sans-serif" font-size="20" font-weight="700">Explore the 5-Chapter Story</text>
+</svg>

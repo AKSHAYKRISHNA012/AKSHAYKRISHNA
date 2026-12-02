@@ -1,0 +1,336 @@
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Check, FileDown } from 'lucide-react';
+import Navbar from './components/Navbar';
+import ChapterRail from './components/ChapterRail';
+import HeroSection from './components/HeroSection';
+import OriginSection from './components/OriginSection';
+import ExperienceSection from './components/ExperienceSection';
+import BuildsSection from './components/BuildsSection';
+import ArsenalSection from './components/ArsenalSection';
+import ContactSection from './components/ContactSection';
+import Footer from './components/Footer';
+import ResumeModal from './components/ResumeModal';
+import CommandPalette from './components/CommandPalette';
+import AskStoryWidget from './components/AskStoryWidget';
+import PhotoLightbox from './components/PhotoLightbox';
+import DeveloperTerminal from './components/DeveloperTerminal';
+import { PROFILE, GALLERY_PHOTOS, CHAPTERS, RECRUITER_LENSES } from './data/portfolioData';
+
+const OBSERVED_SECTIONS = [
+  'hero',
+  'origin',
+  'leadership',
+  'trenches',
+  'builds',
+  'arsenal',
+  'connect',
+];
+
+const CHAPTER_ORDER = CHAPTERS.map((c) => c.id);
+
+export default function App() {
+  const [activeSection, setActiveSection] = useState('hero');
+  const [activeLens, setActiveLens] = useState('all');
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === 'undefined') return 'dark';
+    return window.localStorage.getItem('akshay_theme') || 'dark';
+  });
+  const [resumeOpen, setResumeOpen] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#resume'
+  );
+
+  const showToast = useCallback((message, withPreview = false) => {
+    setToast({ message, withPreview });
+    setTimeout(() => {
+      setToast((prev) => (prev?.message === message ? null : prev));
+    }, 3400);
+  }, []);
+
+  // Sync Dark / Light editorial theme on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'light') {
+      root.classList.remove('dark');
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+      root.classList.add('dark');
+    }
+    window.localStorage.setItem('akshay_theme', theme);
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  // Scrollspy via Intersection Observer
+  useEffect(() => {
+    const elements = OBSERVED_SECTIONS.map((id) => document.getElementById(id)).filter(
+      Boolean
+    );
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      {
+        rootMargin: '-25% 0px -45% 0px',
+        threshold: [0.1, 0.25, 0.5],
+      }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Global keyboard shortcuts: Ctrl+K (Palette), Ctrl+` (Terminal), J/K (Chapter Stepping)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+        e.preventDefault();
+        setTerminalOpen((prev) => !prev);
+        return;
+      }
+
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+      const anyModalOpen =
+        paletteOpen || terminalOpen || resumeOpen || selectedProject || lightboxIndex !== null;
+
+      if (isTyping || anyModalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'j' || key === 'k') {
+        const normalizedSection =
+          activeSection === 'leadership' ? 'origin' : activeSection;
+        const idx = CHAPTER_ORDER.indexOf(normalizedSection);
+        if (idx === -1) return;
+        const nextIdx =
+          key === 'j'
+            ? Math.min(idx + 1, CHAPTER_ORDER.length - 1)
+            : Math.max(idx - 1, 0);
+        if (nextIdx !== idx) {
+          e.preventDefault();
+          document
+            .getElementById(CHAPTER_ORDER[nextIdx])
+            ?.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSection, paletteOpen, terminalOpen, resumeOpen, selectedProject, lightboxIndex]);
+
+  // Support #resume hash navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash === '#resume') {
+        setResumeOpen(true);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleOpenResumePreview = useCallback(() => {
+    setResumeOpen(true);
+    if (window.location.hash !== '#resume') {
+      window.history.replaceState(null, '', '#resume');
+    }
+  }, []);
+
+  const handleCloseResume = useCallback(() => {
+    setResumeOpen(false);
+    if (window.location.hash === '#resume') {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      );
+    }
+  }, []);
+
+  const handleOpenPhoto = useCallback((photoId) => {
+    const idx = GALLERY_PHOTOS.findIndex((p) => p.id === photoId);
+    if (idx !== -1) {
+      setLightboxIndex(idx);
+    }
+  }, []);
+
+  const handleDownloadResume = useCallback(
+    (triggerAnchor = false) => {
+      if (triggerAnchor) {
+        const a = document.createElement('a');
+        a.href = PROFILE.resumePdfPath;
+        a.download = PROFILE.resumePdfFilename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      showToast(`Downloading ${PROFILE.resumePdfFilename}`, true);
+    },
+    [showToast]
+  );
+
+  const copyTextToClipboard = useCallback(async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+  }, []);
+
+  const handleCopyEmail = useCallback(async () => {
+    await copyTextToClipboard(PROFILE.email);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2600);
+    showToast(`Email copied (${PROFILE.email})`);
+  }, [copyTextToClipboard, showToast]);
+
+  const handleCopyPitch = useCallback(async () => {
+    const lens =
+      RECRUITER_LENSES.find((l) => l.id === activeLens) || RECRUITER_LENSES[0];
+    const pitchText = [
+      `Akshay Krishna A — ${lens.label} (Available Immediately | Thiruvananthapuram / Hybrid / Remote)`,
+      lens.pitch,
+      `Highlights: SETORA Pvt Ltd Co-Founder & Director | Kompetenzen & Trinity SWE Internships | Smart Wipe (Cloud Security) | Selenium/PyTest 90% QA Coverage | Acsia Hackathon 2025 Finalist | KSUM Funded | Viksit Bharat 2025 Kerala Delegate`,
+      `GitHub: ${PROFILE.githubUrl} | LinkedIn: ${PROFILE.linkedinUrl} | Email: ${PROFILE.email} | Phone: ${PROFILE.phone}`,
+    ].join('\n');
+
+    await copyTextToClipboard(pitchText);
+    showToast(`30s "${lens.label}" intro copied to clipboard`);
+  }, [activeLens, copyTextToClipboard, showToast]);
+
+  return (
+    <div className="min-h-screen bg-[#0B0F19] bg-engineering-grid text-slate-100 relative overflow-x-hidden">
+      <Navbar
+        activeSection={activeSection}
+        onDownloadResume={() => handleDownloadResume(false)}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onOpenTerminal={() => setTerminalOpen(true)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
+      <ChapterRail activeSection={activeSection} />
+
+      <main className="no-print">
+        <HeroSection
+          activeLens={activeLens}
+          onChangeLens={setActiveLens}
+          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenPhoto={handleOpenPhoto}
+          onCopyPitch={handleCopyPitch}
+        />
+        <OriginSection onOpenPhoto={handleOpenPhoto} />
+        <ExperienceSection onOpenPhoto={handleOpenPhoto} />
+        <BuildsSection
+          activeLens={activeLens}
+          selectedProject={selectedProject}
+          onSelectProject={setSelectedProject}
+          onOpenPhoto={handleOpenPhoto}
+        />
+        <ArsenalSection onOpenPhoto={handleOpenPhoto} />
+        <ContactSection
+          onDownloadResume={() => handleDownloadResume(false)}
+          onOpenResumePreview={handleOpenResumePreview}
+          copied={copied}
+          onCopyEmail={handleCopyEmail}
+          onCopyPitch={handleCopyPitch}
+        />
+      </main>
+
+      <Footer />
+
+      <ResumeModal isOpen={resumeOpen} onClose={handleCloseResume} />
+
+      <PhotoLightbox
+        activeIndex={lightboxIndex}
+        onChangeIndex={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onDownloadResume={() => handleDownloadResume(true)}
+        onOpenResumePreview={handleOpenResumePreview}
+        onCopyEmail={handleCopyEmail}
+        onCopyPitch={handleCopyPitch}
+        onOpenTerminal={() => setTerminalOpen(true)}
+        onSelectProject={setSelectedProject}
+        onChangeLens={setActiveLens}
+      />
+
+      <DeveloperTerminal
+        isOpen={terminalOpen}
+        onClose={() => setTerminalOpen(false)}
+        onDownloadResume={handleDownloadResume}
+        onChangeLens={setActiveLens}
+        onSelectProject={setSelectedProject}
+      />
+
+      <AskStoryWidget
+        onSelectProject={setSelectedProject}
+        onDownloadResume={() => handleDownloadResume(false)}
+      />
+
+      {/* Global Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.95 }}
+            className="no-print fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900/95 border border-cyan-400/40 text-cyan-100 shadow-xl shadow-black/50 backdrop-blur-md"
+          >
+            {toast.withPreview ? (
+              <FileDown className="w-4 h-4 text-cyan-400 shrink-0" />
+            ) : (
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            )}
+            <span className="text-sm font-medium">{toast.message}</span>
+            {toast.withPreview && (
+              <button
+                type="button"
+                onClick={() => {
+                  setToast(null);
+                  handleOpenResumePreview();
+                }}
+                className="ml-1 px-2.5 py-1 rounded-md text-xs font-mono bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/30 transition-colors cursor-pointer"
+              >
+                Preview
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

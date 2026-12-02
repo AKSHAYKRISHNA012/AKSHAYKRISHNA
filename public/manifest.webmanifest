@@ -1,0 +1,16 @@
+{
+  "name": "AKSHAY.DEV — Akshay Krishna A",
+  "short_name": "AKSHAY.DEV",
+  "description": "Interactive portfolio of Akshay Krishna A — Software Engineer, Startup Co-Founder & Builder.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0F19",
+  "theme_color": "#06B6D4",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
