@@ -29,4 +29,4 @@ npm run build
 
 ## Deploy
 - **Vercel:** Connect the repository — `vercel.json` is pre-configured.
-- **GitHub Pages:** Push to `main` — `.github/workflows/deploy.yml` builds and deploys `dist/` automatically. (If deploying to a project subpath rather than `username.github.io`, set `base` in `vite.config.js`.)
+- **GitHub Pages:** In the repository's **Settings → Pages**, select **GitHub Actions** as the build and deployment source. Then push to `main` or run the workflow manually; `.github/workflows/deploy.yml` builds and deploys `dist/` with the appropriate base path automatically.
