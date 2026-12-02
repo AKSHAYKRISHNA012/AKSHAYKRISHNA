@@ -23,6 +23,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - run: npm ci
       - name: Determine GitHub Pages Base Path
         id: base
